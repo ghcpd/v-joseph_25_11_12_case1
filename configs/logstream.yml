@@ -1,0 +1,3 @@
+input_dir: input_logs
+database:
+  path: data/logs.db
