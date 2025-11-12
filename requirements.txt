@@ -1,2 +1,4 @@
 pandas
 pyyaml
+pytest
+pytest-asyncio
