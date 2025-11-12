@@ -1,0 +1,55 @@
+Defect list for LogStream ETL tutorial
+
+1) No README: README.md is missing in project root
+   - Impact: unclear setup steps for users.
+
+2) Missing configuration file: 'configs/logstream.yml' not present
+   - Evidence: test file `test_files/test_pipeline.py` and `main.py` both call Config('configs/logstream.yml') which raises FileNotFoundError.
+   - Trace:
+     File "logstream\config.py", line 6, in __init__
+       with open(path) as f:
+     FileNotFoundError: [Errno 2] No such file or directory: 'configs/logstream.yml'
+
+3) YAML encoding / BOM error
+   - Evidence: If YAML contains BOM/non-UTF8 characters, yaml.safe_load raises UnicodeDecodeError on some Windows locales.
+   - Trace:
+     File "...\yaml\reader.py", line 178, in update_raw
+       data = self.stream.read(size)
+     UnicodeDecodeError: 'gbk' codec can't decode byte 0xff in position 0: illegal multibyte sequence
+   - Root cause: File saver wrote with BOM; Config loader didn't specify encoding.
+
+4) YAML parsing produces corrupted key (KeyError): 'input_dir'
+   - Evidence: YAML with leading BOM translates 'input_dir' to malformed key, then config code fails.
+   - Trace:
+     File "logstream\config.py", line 7, in __init__
+       self.input_dir = data["input_dir"]
+     KeyError: 'input_dir'
+
+5) Cross-platform activation scripts
+   - Evidence: `setup.sh` and `run_tests.sh` use `source .venv/bin/activate` and `python3` which are Unix oriented. Windows terminal commands are different.
+   - Impact: Windows users cannot activate the `.venv` and start the tutorial with given scripts.
+
+6) requirements.txt does not include test dependencies such as pytest and pytest-asyncio.
+   - Impact: Running tests requires installing additional packages manually.
+
+7) Test design / hard-coded paths
+   - Evidence: `test_pipeline.py` creates `input_logs` in the repository root and calls `Config('configs/logstream.yml')`, relying on an existing file instead of tmp_path fixture.
+   - Impact: Tests are not isolated, fail in parallel, and might produce surprising side-effects.
+
+8) Transformer uses a deprecated and timezone-naive datetime
+   - Evidence: `transformer.py` uses datetime.utcnow() which is deprecated and not timezone-aware.
+   - Output: DeprecationWarning during pytest run.
+
+9) Asynchrony implementation mismatch
+   - Evidence: `LogReader.load_all` and `DatabaseSink.save_async` do blocking IO calls while marked async. This produces a false sense of asynchrony and may block event loops under load.
+   - Suggested fix: Use `aiofiles` for reading files and `run_in_executor` or asynchronous DB driver for saving.
+
+10) Missing README entry about config schema and example
+   - Evidence: No README; users won't know required 'input_dir' and 'database.path'.
+
+11) Logging and CLI usability are missing
+   - Evidence: No logs, no command-line options for local runs (e.g. '--config' or '--input-dir').
+
+
+Summary:
+- Fixes required: Add README, add an example `configs/logstream.yml`, update setup/test scripts for Windows, add missing packages to `requirements.txt`, make code more robust to encoding and path errors, and fix asynchronous IO implementations or document synchronous behavior.
