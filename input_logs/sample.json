@@ -1,0 +1,5 @@
+[
+  {"level": "INFO", "message": "Application started"},
+  {"level": "ERROR", "message": "Failed to connect"}
+]
+
