@@ -1,0 +1,44 @@
+Defect 1: Missing README.md
+- Symptom: No README.md in repository; user was instructed to follow README for setup.
+- Reason: Docs missing; setup.sh exists but README.md not present.
+- Trace: None
+
+Defect 2: configs/logstream.yml not present (FileNotFoundError)
+- Symptom: Running `python main.py` fails with FileNotFoundError for configs/logstream.yml
+- Trace (truncated):
+  File "main.py", line 5, in main
+    cfg = Config("configs/logstream.yml")
+  File "logstream/config.py", line 5, in __init__
+    with open(path) as f:
+FileNotFoundError: [Errno 2] No such file or directory: 'configs/logstream.yml'
+
+Defect 3: SQLite DB path `data/logs.db` cannot be created if parent directory does not exist (OperationalError)
+- Symptom: After adding configs/logstream.yml, `python main.py` fails with sqlite3.OperationalError: unable to open database file
+- Reason: The `data` directory does not exist; sqlite3 requires parent directories to exist.
+- Trace (truncated):
+  File "logstream/sink.py", line 12, in save_async
+    with sqlite3.connect(self.db_path) as conn:
+sqlite3.OperationalError: unable to open database file
+
+Defect 4: setup.sh and run_tests.sh use POSIX shell syntax ("source .venv/bin/activate"), not Windows PowerShell
+- Symptom: On Windows the `setup.sh` instructions won't run.
+- Fix: README should contain Windows commands to activate .venv: `.venv\Scripts\Activate.ps1` or `.
+.venv\Scripts\activate` for cmd
+
+Defect 5: `pytest` import error: No module named 'logstream'
+- Symptom: Running pytest fails during collection with ModuleNotFoundError
+- Trace:
+  E   ModuleNotFoundError: No module named 'logstream'
+- Reason: When pytest runs test files as packages, the repository top-level may not be on PYTHONPATH; tests should either be run with `PYTHONPATH=.` or package should be installed (editable) so `logstream` is importable.
+
+Defect 6: `test_pipeline.py` doesn't use `tmp_path` (bug in test)
+- Symptom: Test uses `tmp_path` fixture but still writes to `input_logs` and uses `configs/logstream.yml` rather than a temp config; this leaves the test non-hermetic and can cause interference across runs.
+- Fix: Use `tmp_path` to create temporary input dir and a temp config file that points to tmp database path.
+
+Defect 7: `run_tests.sh` uses `source` and pytest - needs instructions for Windows.
+
+Minor style/packaging mismatches:
+- `requirements.txt` is valid but README should mention adding `pytest` for local development.
+- `setup.sh` uses `python3 -m venv .venv`, in Windows use `python -m venv .venv`.
+
+Next steps: See `corrected_readme.md` for step-by-step instructions to run the tutorial on Windows and to run unit tests.
