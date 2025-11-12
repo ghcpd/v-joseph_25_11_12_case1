@@ -1,7 +1,7 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 class Transformer:
     def add_timestamp(self, records):
         for rec in records:
-            rec["timestamp"] = datetime.utcnow().isoformat()
+            rec["timestamp"] = datetime.now(timezone.utc).isoformat()
         return records
