@@ -1,0 +1,49 @@
+Defect Report - LogStream Tutorial
+
+SUMMARY:
+- README.md is missing from the repository. Tutorials and onboarding instructions cannot be followed.
+- `setup.sh` and `run_tests.sh` are POSIX/Bash-specific and not Windows-friendly; they use `source` and `python3`.
+- `requirements.txt` initially missed test dependencies (pytest, pytest-asyncio); updated to include them.
+- `configs/logstream.yml` is missing; both `main.py` and tests reference it and will raise FileNotFoundError if missing; a sample file was added during verification.
+- `Transformer.add_timestamp` used `datetime.utcnow()` which raised a DeprecationWarning; updated to use timezone-aware datetime `datetime.now(timezone.utc)`.
+
+DETAILED ERRORS & STACK TRACES:
+
+1) FileNotFoundError - Missing config file (reproducible by running tests without configs/logstream.yml)
+Command:
+  python -m pytest -q
+Trace (excerpt):
+  E       FileNotFoundError: [Errno 2] No such file or directory: 'configs/logstream.yml'
+  test_files/test_pipeline.py:9: in test_pipeline
+  logstream/config.py:5: in __init__
+      with open(path) as f:
+
+2) Deprecation Warning - datetime.utcnow() deprecated (observed when running tests and main)
+File: logstream/transformer.py:6
+  rec["timestamp"] = datetime.utcnow().isoformat()
+Warning: Use timezone-aware datetimes instead: datetime.now(datetime.UTC)
+
+3) setup.sh and run_tests.sh are POSIX-specific
+- setup.sh uses: python3 -m venv .venv; source .venv/bin/activate; pip install -r requirements.txt
+- On Windows, use: python -m venv .venv; & ".\.venv\Scripts\Activate.ps1"; pip install -r requirements.txt
+
+4) requirements.txt missing test dependencies
+- Current: pandas, pyyaml
+- Should include: pytest, pytest-asyncio (or document these in README) for running tests.
+
+5) README.md is missing
+- There is no file named README.md, so there are no onboarding instructions to follow; create corrected_readme.md with runnable steps.
+
+RECOMMENDATIONS:
+- Add a README.md with explicit, cross-platform steps (see corrected_readme.md generated alongside this report).
+- Add `configs/logstream.yml` to repository or include an example config in README and tests (sample created in verification).
+- Make `setup.sh` and `run_tests.sh` cross-platform (add Windows PowerShell versions or use Python commands in scripts so they work in either shell).
+- Add test dependencies to `requirements.txt` or provide a `requirements-dev.txt` to make test installation explicit. (We updated requirements.txt during verification.)
+- Update `Transformer.add_timestamp` to use timezone-aware datetimes to avoid deprecation issues (we updated `logstream/transformer.py` to `datetime.now(timezone.utc)`).
+
+Generated files during verification:
+- `configs/logstream.yml` (example created)
+- `corrected_readme.md` (added)
+- `defects.txt` (this file)
+
+End of defect report.
