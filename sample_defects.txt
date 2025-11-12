@@ -1,0 +1,10 @@
+1. Incorrect installation instruction: 'pip install logstream' fails.
+2. Wrong config directory: 'config/logstream.yaml' vs actual 'configs/logstream.yml'.
+3. Missing setup for config file.
+4. Function mismatch: read_all() vs load_all().
+5. Async mismatch in Transformer.enrich().
+6. Export mismatch: save() vs save_async().
+7. Output file mismatch: results.db vs data/logs.sqlite.
+8. Missing onboarding for input logs directory.
+9. Missing dependency mentions (pandas, pyyaml).
+10. Python version mismatch: requires >=3.9.
